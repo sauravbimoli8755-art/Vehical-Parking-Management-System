@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ParkX - Parking Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg-dark: #050a0f;
+      --bg-card: #0a1520;
+      --bg-panel: #0d1b2a;
+      --accent: #00e5ff;
+      --accent2: #ff6b00;
+      --accent3: #00ff88;
+      --text: #c8dde8;
+      --text-dim: #4a6980;
+      --border: #1a3a52;
+      --slot-free: #003d20;
+      --slot-free-border: #00ff88;
+      --slot-taken: #3d1a00;
+      --slot-taken-border: #ff6b00;
+      --slot-reserved: #001a3d;
+      --slot-reserved-border: #00e5ff;
+      --glow-accent: 0 0 20px rgba(0,229,255,0.4);
+      --glow-green: 0 0 20px rgba(0,255,136,0.4);
+      --glow-orange: 0 0 20px rgba(255,107,0,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg-dark);
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 20% 20%, rgba(0,229,255,0.04) 0%, transparent 50%),
+                  radial-gradient(ellipse at 80% 80%, rgba(255,107,0,0.04) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: bgPulse 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes bgPulse {
+      0% { transform: scale(1) rotate(0deg); }
+      100% { transform: scale(1.1) rotate(5deg); }
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      background: rgba(10,21,32,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-accent);
+    }
+
+    .logo-icon svg { width: 28px; height: 28px; }
+
+    .logo-text h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-text span {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .datetime {
+      text-align: right;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .datetime #clock {
+      font-size: 1.3rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .datetime #date {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(0,255,136,0.1);
+      border: 1px solid rgba(0,255,136,0.3);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      color: var(--accent3);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent3);
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+      box-shadow: var(--glow-green);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ===== MAIN LAYOUT ===== */
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 30px 40px;
+    }
+
+    /* ===== STAT CARDS ===== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+      animation: slideDown 0.6s ease both;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: default;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .stat-card.blue::before { background: linear-gradient(90deg, var(--accent), transparent); box-shadow: var(--glow-accent); }
+    .stat-card.green::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+    .stat-card.orange::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+    .stat-card.purple::before { background: linear-gradient(90deg, #b44bff, transparent); }
+
+    .stat-card:hover.blue { box-shadow: 0 8px 30px rgba(0,229,255,0.15); border-color: rgba(0,229,255,0.3); }
+    .stat-card:hover.green { box-shadow: 0 8px 30px rgba(0,255,136,0.15); border-color: rgba(0,255,136,0.3); }
+    .stat-card:hover.orange { box-shadow: 0 8px 30px rgba(255,107,0,0.15); border-color: rgba(255,107,0,0.3); }
+    .stat-card:hover.purple { box-shadow: 0 8px 30px rgba(180,75,255,0.15); border-color: rgba(180,75,255,0.3); }
+
+    .stat-label {
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-card.blue .stat-value { color: var(--accent); }
+    .stat-card.green .stat-value { color: var(--accent3); }
+    .stat-card.orange .stat-value { color: var(--accent2); }
+    .stat-card.purple .stat-value { color: #b44bff; }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .stat-icon {
+      position: absolute;
+      bottom: 16px;
+      right: 20px;
+      opacity: 0.06;
+    }
+
+    .stat-icon svg { width: 60px; height: 60px; }
+
+    /* ===== TWO-COLUMN LAYOUT ===== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      animation: fadeIn 0.8s ease 0.2s both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ===== PANEL ===== */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    .panel-title svg { width: 18px; height: 18px; }
+
+    .panel-body { padding: 24px; }
+
+    /* ===== PARKING GRID ===== */
+    .floor-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .floor-tab {
+      padding: 7px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .floor-tab.active, .floor-tab:hover {
+      background: rgba(0,229,255,0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .parking-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 10px;
+    }
+
+    .slot {
+      aspect-ratio: 1.6;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 1px solid;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .slot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .slot:hover::before { opacity: 1; }
+
+    .slot.free {
+      background: var(--slot-free);
+      border-color: var(--slot-free-border);
+    }
+
+    .slot.free::before { background: rgba(0,255,136,0.15); }
+
+    .slot.taken {
+      background: var(--slot-taken);
+      border-color: var(--slot-taken-border);
+    }
+
+    .slot.taken::before { background: rgba(255,107,0,0.15); }
+
+    .slot.reserved {
+      background: var(--slot-reserved);
+      border-color: var(--slot-reserved-border);
+    }
+
+    .slot.reserved::before { background: rgba(0,229,255,0.15); }
+
+    .slot:hover {
+      transform: scale(1.08);
+      z-index: 2;
+    }
+
+    .slot.free:hover { box-shadow: 0 4px 20px rgba(0,255,136,0.4); }
+    .slot.taken:hover { box-shadow: 0 4px 20px rgba(255,107,0,0.4); }
+    .slot.reserved:hover { box-shadow: 0 4px 20px rgba(0,229,255,0.4); }
+
+    .slot-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .slot.free .slot-num { color: var(--accent3); }
+    .slot.taken .slot-num { color: var(--accent2); }
+    .slot.reserved .slot-num { color: var(--accent); }
+
+    .slot-car {
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+
+    .slot-divider {
+      grid-column: span 8;
+      height: 1px;
+      background: var(--border);
+      margin: 6px 0;
+      position: relative;
+    }
+
+    .slot-divider::after {
+      content: 'LANE';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.55rem;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      background: var(--bg-card);
+      padding: 0 10px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 8px;
+      border-radius: 2px;
+      border: 1px solid;
+    }
+
+    .legend-dot.free { background: var(--slot-free); border-color: var(--slot-free-border); }
+    .legend-dot.taken { background: var(--slot-taken); border-color: var(--slot-taken-border); }
+    .legend-dot.reserved { background: var(--slot-reserved); border-color: var(--slot-reserved-border); }
+
+    /* ===== RIGHT SIDEBAR ===== */
+    .sidebar { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ===== FORM ===== */
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 7px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+      background: rgba(0,229,255,0.05);
+      box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+    }
+
+    .form-select option { background: #0d1b2a; }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 9px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.1);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover::after { opacity: 1; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0099cc);
+      color: #000;
+      box-shadow: 0 4px 20px rgba(0,229,255,0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,229,255,0.5);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--accent2), #cc4400);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(255,107,0,0.3);
+    }
+
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255,107,0,0.5);
+    }
+
+    /* ===== RECENT TABLE ===== */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.68rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(26,58,82,0.4);
+      color: var(--text);
+      letter-spacing: 0.5px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tbody tr {
+      transition: background 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(0,229,255,0.04);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge.in {
+      background: rgba(0,255,136,0.1);
+      border: 1px solid rgba(0,255,136,0.3);
+      color: var(--accent3);
+    }
+
+    .badge.out {
+      background: rgba(255,107,0,0.1);
+      border: 1px solid rgba(255,107,0,0.3);
+      color: var(--accent2);
+    }
+
+    .plate {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 30px;
+      width: 380px;
+      box-shadow: var(--glow-accent), 0 30px 80px rgba(0,0,0,0.6);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      color: var(--accent);
+      letter-spacing: 3px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-info {
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.15);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .modal-info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .modal-info-row:last-child { margin-bottom: 0; }
+
+    .modal-info-label { color: var(--text-dim); letter-spacing: 1px; }
+    .modal-info-value { color: var(--text); font-weight: 600; }
+
+    .modal-btns { display: flex; gap: 12px; }
+    .modal-btns .btn { width: auto; flex: 1; }
+
+    /* ===== TOAST ===== */
+    .toast-container {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      min-width: 260px;
+      animation: toastIn 0.4s ease both;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    @keyframes toastIn {
+      from { transform: translateX(40px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast.success {
+      background: rgba(0,255,136,0.12);
+      border: 1px solid rgba(0,255,136,0.4);
+      color: var(--accent3);
+    }
+
+    .toast.error {
+      background: rgba(255,107,0,0.12);
+      border: 1px solid rgba(255,107,0,0.4);
+      color: var(--accent2);
+    }
+
+    .toast-icon { font-size: 1rem; }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-dark); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1100px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .parking-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 20px; }
+      header { padding: 14px 20px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .parking-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .scan-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: scanMove 4s linear infinite;
+      z-index: 1;
+      opacity: 0.4;
+    }
+
+    @keyframes scanMove {
+      from { top: 0; }
+      to { top: 100vh; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="scan-line"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+        <rect x="2" y="7" width="20" height="15" rx="2"/>
+        <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
+        <circle cx="12" cy="14" r="3"/>
+        <path d="M12 11v-2M12 17v2M9 14H7M17 14h-2"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <h1>PARKX</h1>
+      <span>Smart Parking Management</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="datetime">
+      <div id="clock">00:00:00</div>
+      <div id="date">MON, JAN 01 2026</div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      SYSTEM ONLINE
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card blue">
+      <div class="stat-label">Total Slots</div>
+      <div class="stat-value" id="totalSlots">48</div>
+      <div class="stat-sub">Across 2 floors</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <path d="M6 4v16M18 4v16"/>
+        </svg>
+      </div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Available</div>
+      <div class="stat-value" id="availableSlots">32</div>
+      <div class="stat-sub">Open for parking</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">Occupied</div>
+      <div class="stat-value" id="occupiedSlots">12</div>
+      <div class="stat-sub">Vehicles parked</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+          <path d="M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v5"/>
+          <circle cx="15.5" cy="17.5" r="2.5"/>
+          <circle cx="5.5" cy="17.5" r="2.5"/>
+        </svg>
+      </div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Reserved</div>
+      <div class="stat-value" id="reservedSlots">4</div>
+      <div class="stat-sub">Pre-booked slots</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: MAP + TABLE -->
+    <div style="display:flex;flex-direction:column;gap:24px;">
+
+      <!-- PARKING MAP -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M3 9h18M9 21V9"/>
+            </svg>
+            PARKING MAP
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;">CLICK SLOT TO MANAGE</div>
+        </div>
+        <div class="panel-body">
+          <div class="floor-tabs">
+            <button class="floor-tab active" onclick="setFloor(1, this)">FLOOR 1</button>
+            <button class="floor-tab" onclick="setFloor(2, this)">FLOOR 2</button>
+          </div>
+          <div class="parking-grid" id="parkingGrid"></div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot free"></div> Available</div>
+            <div class="legend-item"><div class="legend-dot taken"></div> Occupied</div>
+            <div class="legend-item"><div class="legend-dot reserved"></div> Reserved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            RECENT ACTIVITY
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Plate No.</th>
+                  <th>Slot</th>
+                  <th>Type</th>
+                  <th>Time In</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="activityTable">
+                <tr>
+                  <td><span class="plate">MH-12-AB-4321</span></td>
+                  <td>A-03</td>
+                  <td>Car</td>
+                  <td>08:45 AM</td>
+                  <td><span class="badge in">IN</span></td>
+                </tr>
+                <tr>
+                  <td><span class="plate">DL-05-CD-7890</span></td>
+                  <td>B-11</td>
+                  <td>SUV</td>
+                  <td>09:12 AM</td>
+                  <td><span class="badge in">IN</span></td>
+                </tr>
+                <tr>
+                  <td><span class="plate">KA-01-EF-1122</span></td>
+                  <td>A-07</td>
+                  <td>Bike</td>
+                  <td>09:30 AM</td>
+                  <td><span class="badge out">OUT</span></td>
+                </tr>
+                <tr>
+                  <td><span class="plate">TN-09-GH-5566</span></td>
+                  <td>B-02</td>
+                  <td>Car</td>
+                  <td>10:05 AM</td>
+                  <td><span class="badge in">IN</span></td>
+                </tr>
+                <tr>
+                  <td><span class="plate">MH-04-IJ-9988</span></td>
+                  <td>A-14</td>
+                  <td>Truck</td>
+                  <td>10:22 AM</td>
+                  <td><span class="badge out">OUT</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- VEHICLE ENTRY FORM -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="16"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            VEHICLE ENTRY
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label class="form-label">Plate Number</label>
+            <input class="form-input" id="plateInput" type="text" placeholder="e.g. MH-12-AB-1234" style="text-transform:uppercase;"/>
+          </div>
+          <div class="input-row">
+            <div class="form-group">
+              <label class="form-label">Vehicle Type</label>
+              <select class="form-select" id="vehicleType">
+                <option value="Car">Car</option>
+                <option value="SUV">SUV</option>
+                <option value="Bike">Bike</option>
+                <option value="Truck">Truck</option>
+                <option value="Bus">Bus</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Floor</label>
+              <select class="form-select" id="floorSelect">
+                <option value="1">Floor 1</option>
+                <option value="2">Floor 2</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Owner Name</label>
+            <input class="form-input" id="ownerInput" type="text" placeholder="Owner name"/>
+          </div>
+          <button class="btn btn-primary" onclick="parkVehicle()">PARK VEHICLE</button>
+        </div>
+      </div>
+
+      <!-- VEHICLE EXIT FORM -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            VEHICLE EXIT
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label class="form-label">Plate Number / Slot ID</label>
+            <input class="form-input" id="exitInput" type="text" placeholder="e.g. A-03 or MH-12-AB-4321" style="text-transform:uppercase;"/>
+          </div>
+          <button class="btn btn-danger" onclick="exitVehicle()">RELEASE SLOT</button>
+        </div>
+      </div>
+
+      <!-- OCCUPANCY BAR -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            OCCUPANCY RATE
+          </div>
+        </div>
+        <div class="panel-body">
+          <div style="margin-bottom:18px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:0.75rem;letter-spacing:2px;color:var(--text-dim);">FLOOR 1</span>
+              <span style="font-family:'Orbitron',sans-serif;font-size:0.8rem;color:var(--accent);">62%</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:62%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:4px;transition:width 0.8s ease;"></div>
+            </div>
+          </div>
+          <div style="margin-bottom:18px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:0.75rem;letter-spacing:2px;color:var(--text-dim);">FLOOR 2</span>
+              <span style="font-family:'Orbitron',sans-serif;font-size:0.8rem;color:var(--accent2);">38%</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:38%;background:linear-gradient(90deg,var(--accent2),#ff9944);border-radius:4px;transition:width 0.8s ease;"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:0.75rem;letter-spacing:2px;color:var(--text-dim);">OVERALL</span>
+              <span style="font-family:'Orbitron',sans-serif;font-size:0.8rem;color:var(--accent3);" id="overallPct">25%</span>
+            </div>
+            <div style="height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;">
+              <div id="overallBar" style="height:100%;width:25%;background:linear-gradient(90deg,var(--accent3),#00ccff);border-radius:4px;transition:width 0.8s ease;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- SLOT MODAL -->
+<div class="modal-overlay" id="slotModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">SLOT A-01</div>
+    <div class="modal-info" id="modalInfo"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // ===== CLOCK =====
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toTimeString().slice(0,8);
+    document.getElementById('date').textContent =
+      now.toDateString().toUpperCase().replace(/(\w+)\s(\w+)\s(\d+)\s(\d+)/, '$1, $2 $3 $4');
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ===== PARKING DATA =====
+  const slotData = {};
+  const ROWS = ['A','B','C'];
+  const COLS = 8;
+
+  // Pre-populate some taken/reserved slots
+  const preOccupied = {
+    'A-03': { plate: 'MH-12-AB-4321', type: 'Car', owner: 'Rahul Sharma', status: 'taken' },
+    'B-11': { plate: 'DL-05-CD-7890', type: 'SUV', owner: 'Priya Singh', status: 'taken' },
+    'B-02': { plate: 'TN-09-GH-5566', type: 'Car', owner: 'Karthik M', status: 'taken' },
+    'A-06': { plate: 'KL-01-XY-3344', type: 'Car', owner: 'Arjun Nair', status: 'reserved' },
+    'C-04': { plate: 'GJ-05-PQ-7788', type: 'SUV', owner: 'Meera Patel', status: 'reserved' },
+  };
+
+  let currentFloor = 1;
+
+  // Initialize slot data
+  for (let f = 1; f <= 2; f++) {
+    ROWS.forEach(row => {
+      for (let col = 1; col <= COLS; col++) {
+        const id = `${row}-${String(col).padStart(2,'0')}`;
+        const key = `${f}-${id}`;
+        if (f === 1 && preOccupied[id]) {
+          slotData[key] = { ...preOccupied[id] };
+        } else {
+          slotData[key] = { status: 'free' };
+        }
+      }
+    });
+  }
+
+  function getSlotKey(floor, id) { return `${floor}-${id}`; }
+
+  function renderGrid(floor) {
+    const grid = document.getElementById('parkingGrid');
+    grid.innerHTML = '';
+    ROWS.forEach((row, ri) => {
+      if (ri > 0) {
+        const div = document.createElement('div');
+        div.className = 'slot-divider';
+        grid.appendChild(div);
+      }
+      for (let col = 1; col <= COLS; col++) {
+        const id = `${row}-${String(col).padStart(2,'0')}`;
+        const key = getSlotKey(floor, id);
+        const data = slotData[key];
+        const slot = document.createElement('div');
+        slot.className = `slot ${data.status}`;
+        slot.innerHTML = `<div class="slot-num">${id}</div>${data.plate ? `<div class="slot-car">${data.plate.slice(-4)}</div>` : ''}`;
+        slot.onclick = () => openSlotModal(floor, id);
+        grid.appendChild(slot);
+      }
+    });
+    updateStats();
+  }
+
+  function setFloor(floor, el) {
+    currentFloor = floor;
+    document.querySelectorAll('.floor-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderGrid(floor);
+  }
+
+  renderGrid(1);
+
+  // ===== STATS =====
+  function updateStats() {
+    let free = 0, taken = 0, reserved = 0, total = 0;
+    Object.values(slotData).forEach(d => {
+      total++;
+      if (d.status === 'free') free++;
+      else if (d.status === 'taken') taken++;
+      else if (d.status === 'reserved') reserved++;
+    });
+    document.getElementById('totalSlots').textContent = total;
+    document.getElementById('availableSlots').textContent = free;
+    document.getElementById('occupiedSlots').textContent = taken;
+    document.getElementById('reservedSlots').textContent = reserved;
+    const pct = Math.round((taken / total) * 100);
+    document.getElementById('overallPct').textContent = pct + '%';
+    document.getElementById('overallBar').style.width = pct + '%';
+  }
+
+  // ===== SLOT MODAL =====
+  function openSlotModal(floor, id) {
+    const key = getSlotKey(floor, id);
+    const data = slotData[key];
+    document.getElementById('modalTitle').textContent = `SLOT F${floor}-${id}`;
+    const info = document.getElementById('modalInfo');
+    const btns = document.getElementById('modalBtns');
+
+    if (data.status === 'free') {
+      info.innerHTML = `<div class="modal-info-row"><span class="modal-info-label">STATUS</span><span class="modal-info-value" style="color:var(--accent3);">AVAILABLE</span></div>
+        <div class="modal-info-row"><span class="modal-info-label">FLOOR</span><span class="modal-info-value">${floor}</span></div>
+        <div class="modal-info-row"><span class="modal-info-label">SLOT ID</span><span class="modal-info-value">${id}</span></div>`;
+      btns.innerHTML = `<button class="btn btn-primary" onclick="reserveSlot('${floor}','${id}')">RESERVE</button>
+        <button class="btn" style="background:var(--border);color:var(--text);" onclick="closeModal()">CLOSE</button>`;
+    } else {
+      info.innerHTML = `<div class="modal-info-row"><span class="modal-info-label">STATUS</span><span class="modal-info-value" style="color:${data.status==='reserved'?'var(--accent)':'var(--accent2)'}">${data.status.toUpperCase()}</span></div>
+        <div class="modal-info-row"><span class="modal-info-label">PLATE</span><span class="modal-info-value" style="font-family:'Orbitron',sans-serif;color:var(--accent)">${data.plate || 'N/A'}</span></div>
+        <div class="modal-info-row"><span class="modal-info-label">TYPE</span><span class="modal-info-value">${data.type || 'N/A'}</span></div>
+        <div class="modal-info-row"><span class="modal-info-label">OWNER</span><span class="modal-info-value">${data.owner || 'N/A'}</span></div>`;
+      btns.innerHTML = `<button class="btn btn-danger" onclick="freeSlot('${floor}','${id}')">FREE SLOT</button>
+        <button class="btn" style="background:var(--border);color:var(--text);" onclick="closeModal()">CLOSE</button>`;
+    }
+    document.getElementById('slotModal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('slotModal').classList.remove('show');
+  }
+
+  document.getElementById('slotModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  function reserveSlot(floor, id) {
+    const key = getSlotKey(floor, id);
+    slotData[key] = { status: 'reserved', plate: 'RESERVED', type: '-', owner: '-' };
+    closeModal();
+    renderGrid(currentFloor);
+    showToast('Slot ' + id + ' reserved!', 'success');
+  }
+
+  function freeSlot(floor, id) {
+    const key = getSlotKey(floor, id);
+    slotData[key] = { status: 'free' };
+    closeModal();
+    renderGrid(currentFloor);
+    showToast('Slot ' + id + ' is now free!', 'success');
+  }
+
+  // ===== PARK VEHICLE =====
+  function parkVehicle() {
+    const plate = document.getElementById('plateInput').value.trim().toUpperCase();
+    const type = document.getElementById('vehicleType').value;
+    const floor = parseInt(document.getElementById('floorSelect').value);
+    const owner = document.getElementById('ownerInput').value.trim();
+    if (!plate || !owner) { showToast('Fill all fields!', 'error'); return; }
+
+    // Find first free slot on floor
+    let found = null;
+    for (const row of ROWS) {
+      for (let col = 1; col <= COLS; col++) {
+        const id = `${row}-${String(col).padStart(2,'0')}`;
+        const key = getSlotKey(floor, id);
+        if (slotData[key].status === 'free') { found = id; break; }
+      }
+      if (found) break;
+    }
+
+    if (!found) { showToast('No free slots on Floor ' + floor + '!', 'error'); return; }
+    const key = getSlotKey(floor, found);
+    slotData[key] = { status: 'taken', plate, type, owner };
+    renderGrid(currentFloor);
+    showToast('Vehicle ' + plate + ' parked at ' + found, 'success');
+    document.getElementById('plateInput').value = '';
+    document.getElementById('ownerInput').value = '';
+    addActivityRow(plate, found, type, 'IN');
+  }
+
+  // ===== EXIT VEHICLE =====
+  function exitVehicle() {
+    const query = document.getElementById('exitInput').value.trim().toUpperCase();
+    let found = null;
+    for (const key of Object.keys(slotData)) {
+      const d = slotData[key];
+      const id = key.split('-').slice(1).join('-');
+      if (d.plate === query || id === query) { found = key; break; }
+    }
+    if (!found) { showToast('Vehicle / Slot not found!', 'error'); return; }
+    const plate = slotData[found].plate;
+    const id = found.split('-').slice(1).join('-');
+    slotData[found] = { status: 'free' };
+    renderGrid(currentFloor);
+    showToast('Vehicle ' + plate + ' exited from ' + id, 'success');
+    document.getElementById('exitInput').value = '';
+    addActivityRow(plate, id, '-', 'OUT');
+  }
+
+  function addActivityRow(plate, slot, type, status) {
+    const tbody = document.getElementById('activityTable');
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="plate">${plate}</span></td><td>${slot}</td><td>${type}</td><td>${time}</td>
+      <td><span class="badge ${status.toLowerCase()}">${status}</span></td>`;
+    tbody.insertBefore(tr, tbody.firstChild);
+    if (tbody.children.length > 10) tbody.removeChild(tbody.lastChild);
+  }
+
+  // ===== TOAST =====
+  function showToast(msg, type) {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<span class="toast-icon">${type === 'success' ? '[OK]' : '[!]'}</span><span>${msg}</span>`;
+    c.appendChild(t);
+    setTimeout(() => { t.style.animation = 'toastIn 0.4s ease reverse'; setTimeout(() => t.remove(), 400); }, 3000);
+  }
+</script>
+</body>
+</html>
